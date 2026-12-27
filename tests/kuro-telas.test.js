@@ -1,0 +1,35 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { entender } from '../src/lib/kuro.js'
+import { pedaco } from '../src/lib/kuro-telas.js'
+
+const TELAS = ['inicio', 'caixa', 'financas', 'impressoras', 'projetos', 'pedidos', 'calculadora', 'filamentos', 'leitor', 'clientes', 'vitrine', 'site', 'tickets', 'avaliacoes', 'c_hoje', 'c_videos', 'c_ideias', 'c_calendario', 'c_alta', 'c_gravacao', 'c_arquivos', 'c_youtube', 'c_redes', 'c_desempenho', 'c_horarios', 'c_contas', 'c_perfis', 'usuarios', 'conta', 'ajustes']
+export const c = { papel: 'dono', hoje: '2026-12-26', telas: TELAS, proxima: { aceito: 'imprimindo', imprimindo: 'pronto', pronto: 'entregue' },
+  clientes: ['Fulano Silva', 'Fulano da Silva', 'Ana Reis', 'Carlos Lima', 'Lia Souza', 'Bruno Melo', 'Rita Alves'].map((nome, i) => ({ id: i + 1, nome })), projetos: [{ id: 7, nome: 'Vaso espiral', preco: 6900 }, { id: 8, nome: 'Dragão articulado' }],
+  filamentos: [{ id: 1, material: 'PLA', cor: 'Azul', marca: '', aberto_g: 300, fechados: 1, peso_rolo: 1000 }, { id: 2, material: 'PETG', cor: 'Preto', marca: '', aberto_g: 50, fechados: 0, peso_rolo: 1000, baixo: true }],
+  pedidos: [{ id: 12, cliente: 'Ana Reis', cliente_id: 3, estado: 'imprimindo', entrega: '2026-12-26', itens: [{ nome: 'Vaso espiral', quantidade: 2 }] }, { id: 13, cliente: 'Lia Souza', cliente_id: 5, estado: 'aceito', entrega: '2026-12-20', itens: [{ nome: 'Dragão articulado', quantidade: 1 }] }, { id: 9, cliente: 'Ana Reis', cliente_id: 3, estado: 'entregue', itens: [] }],
+  oficina: { impressoras: [{ id: 1, nome: 'Bambu A1', estado: 'livre' }] }, perfis: [{ id: 1, nome: '3D Ashiko' }], tickets: [{ estado: 'aberto', assunto: 'Cor do vaso', nome: 'Ana' }], avaliacoes: [{ nota: 5 }, { nota: 4 }], conteudos: [{ titulo: 'Vaso girando', estado: 'ideia' }], postagens: [{ titulo: 'Dragão', quando: '2026-12-26T18:30', feito: 0 }], frases: [] }
+const LUGARES = { inicio: ['início', 'tela inicial'], caixa: ['caixa'], financas: ['dinheiro', 'financeiro'], impressoras: ['impressoras', 'oficina'], projetos: ['projetos', 'catálogo'], pedidos: ['pedidos', 'encomendas'], calculadora: ['calculadora'], filamentos: ['estoque', 'filamentos', 'rolos'], leitor: ['câmera', 'leitor'], clientes: ['clientes', 'contatos'], vitrine: ['loja', 'vitrine'], site: ['site', 'meu site'], tickets: ['tickets', 'mensagens'], avaliacoes: ['avaliações'], c_hoje: ['estúdio', 'criador de conteúdo'], c_videos: ['vídeos', 'vídeos e postagens'], c_ideias: ['ideias', 'roteiros e ideias'], c_calendario: ['cronograma', 'calendário'], c_alta: ['em alta', 'tendências'], c_gravacao: ['gravação', 'teleprompter'], c_arquivos: ['arquivos', 'assets e modelos'], c_youtube: ['youtube'], c_redes: ['instagram', 'tiktok', 'redes sociais'], c_desempenho: ['analytics', 'métricas'], c_horarios: ['melhores horários'], c_contas: ['contas'], c_perfis: ['perfis'], usuarios: ['usuários'], conta: ['minha conta'], ajustes: ['configurações', 'ajustes'] }
+const JEITOS = ['abre %', 'abra a lista de %', 'abrir o menu de %', 'abre a tela de %', 'abre a aba %', 'abre a página do %', 'vai para %', 'vai pra tela dos %', 'me leva para %', 'me mostra a lista de %', 'mostra os meus %', 'quero ver %', 'quero que você abra a lista de %', 'você pode abrir %, por favor?', 'eu quero ir para a tela de %', 'entra em %', 'acessa a parte de %', 'volta para %', '%', 'abri a lista de %', 'consegue me mostrar % aí?', 'Kuro, abre %.']
+
+test('Kuro: abre todas as telas, de muitos jeitos', () => {
+  assert.deepEqual(TELAS.filter((t) => !LUGARES[t]), []); const erros = []
+  for (const [tela, nomes] of Object.entries(LUGARES)) for (const nome of nomes) for (const j of JEITOS) { const f = j.replace('%', nome); const r = entender(f, c); if (r.tipo !== 'ir' || r.tela !== tela) erros.push(`${f} => ${r.tipo} ${r.tela || r.fala || r.alvo}`) }
+  assert.deepEqual(erros, [])
+})
+test('Kuro: abas, filtros e menus', () => {
+  const casos = [['abre as falhas', 'financas', { aba: 'falhas' }], ['mostra os insumos', 'filamentos', { aba: 'insumos' }], ['abre a aparência', 'ajustes', { aba: 'aparencia' }], ['abre as suas configurações', 'ajustes', { aba: 'kuro' }], ['abre as configurações do Kuro', 'ajustes', { aba: 'kuro' }], ['abre a fila de impressão', 'pedidos', { filtro: 'fila' }], ['abre a lista de pedidos atrasados', 'pedidos', { filtro: 'atrasado' }], ['mostra todos os pedidos', 'pedidos', { filtro: 'tudo' }], ['abre os filamentos acabando', 'filamentos', { mat: '!' }], ['abre os sócios', 'financas', { aba: 'socios' }], ['cria um projeto novo', 'projetos', { criar: true }], ['abre um pedido', 'pedidos', { criar: true, itens: [] }], ['abre o cliente Ana', 'clientes', { id: 3 }], ['abre o projeto dragão', 'projetos', { id: 8 }], ['abre o filamento PLA azul', 'filamentos', { id: 1 }], ['abre o pedido 12', 'pedidos', { id: 12 }]]
+  for (const [f, tela, extra] of casos) { const r = entender(f, c); assert.deepEqual([r.tela, r.extra], [tela, extra], f) }
+  assert.equal(entender('abre o menu', c).tipo, 'menu'); assert.equal(entender('mostra as notificações', c).tipo, 'avisos'); assert.equal(entender('registra uma falha', c).tipo, 'falha'); assert.equal(entender('volta', c).tipo, 'voltar'); assert.equal(entender('fecha', c).tipo, 'fechar')
+  assert.deepEqual(entender('cadastra um filamento novo', c).depois[0], 'Digitar'); assert.match(entender('abre o dinheiro', { ...c, telas: ['inicio'] }).fala, /não inclui/)
+})
+test('Kuro: diz as listas', () => {
+  const diz = (f) => { const r = entender(f, c); return r.tipo === 'lista' ? `${r.abre} ${pedaco(r, 0).fala}` : r.fala }
+  for (const f of ['me diz a lista de clientes', 'quais são os meus clientes?', 'lista os clientes', 'fala os nomes dos clientes']) assert.equal(diz(f), '7 clientes: Fulano Silva, Fulano da Silva, Ana Reis, Carlos Lima, Lia Souza. E mais 2. Quer ouvir?', f)
+  assert.equal(pedaco(entender('quais são os clientes', c), 5).fala, 'Bruno Melo, Rita Alves.'); assert.equal(diz('quantos clientes eu tenho'), '7 clientes.')
+  assert.equal(diz('quais são os pedidos atrasados'), '1 pedido atrasado: Pedido 13, de Lia Souza, Dragão articulado, na fila, entrega dia 20 do 12.')
+  assert.equal(diz('quais entregas eu tenho para hoje'), '1 pedido para entregar para hoje: Pedido 12, de Ana Reis, 2 Vaso espiral, imprimindo, entrega hoje.'); assert.match(diz('quais pedidos da Ana'), /^2 pedidos de Ana Reis/)
+  assert.equal(diz('me diz a lista de filamentos'), '2 filamentos: PLA Azul, PETG Preto.'); assert.equal(diz('quais filamentos estão acabando'), '1 filamento acabando: PETG Preto.'); assert.equal(diz('quais projetos eu tenho'), '2 projetos: Vaso espiral, Dragão articulado.')
+  assert.equal(diz('quais mensagens eu tenho'), '1 conversa esperando você: Cor do vaso, de Ana.'); assert.match(diz('o que tem no cronograma hoje'), /Dragão, hoje às 18 e 30/); assert.match(diz('quais telas você abre'), /^Posso abrir \d+ telas: Início/); assert.equal(entender('mais', c).tipo, 'mais')
+  assert.match(diz('qual foi o lucro'), /não leio/); assert.match(diz('me diz a senha da Ana'), /não falo/)
+})

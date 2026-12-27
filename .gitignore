@@ -1,0 +1,10 @@
+node_modules/
+dist/
+instalador/
+dados-teste/
+*.db
+*.db-wal
+*.db-shm
+*.log
+.claude/
+voz/

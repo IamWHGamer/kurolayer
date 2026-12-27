@@ -1,0 +1,6 @@
+{
+  "appId": "br.camada.gestao",
+  "appName": "KuroLayer",
+  "webDir": "dist",
+  "ios": { "contentInset": "never", "backgroundColor": "#0d0f12", "scrollEnabled": false }
+}
