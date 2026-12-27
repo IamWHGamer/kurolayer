@@ -32,9 +32,13 @@ const dia = (v) => (/^\d{4}-\d\d-\d\d$/.test(v || '') ? v : null)
 const foto = (v) => (/^[\w-]{20,40}\.(jpg|png|webp)$/.test(v || '') ? v : null)
 function hex(v) { if (!/^#[0-9a-f]{6}$/i.test(v || '')) throw new Erro(400, 'Escolha a cor do filamento.'); return v.toLowerCase() }
 
-export function enderecosDaRede() {
+// O Tailscale usa sempre a faixa 100.64 a 100.127. É o endereço que funciona fora de casa.
+const doTailscale = (nome, ip) => /tailscale/i.test(nome) && /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(ip)
+export const enderecoDeFora = (placas = os.networkInterfaces()) => Object.entries(placas).flatMap(([n, l]) => l.filter((e) => e.family === 'IPv4' && doTailscale(n, e.address)).map((e) => e.address))[0] || null
+
+export function enderecosDaRede(placas = os.networkInterfaces()) {
   const lista = []
-  for (const [nome, ends] of Object.entries(os.networkInterfaces())) {
+  for (const [nome, ends] of Object.entries(placas)) {
     for (const e of ends) {
       if (e.family !== 'IPv4' || e.internal || e.address.startsWith('169.254.')) continue
       const virtual = /virtual|vethernet|wsl|docker|vmware|hyper-v/i.test(nome)
@@ -74,6 +78,7 @@ export function criarApi({ db, seg, neg, pasta, porta, segredos, criarBambu, cri
 
   // ---------- entrada ----------
   rota('GET', 'estado', null, (c) => ({ app: 'camada', versao: 1, configurado: !!db.um("SELECT 1 FROM usuarios WHERE papel='dono'"), local: c.local, empresa: neg.ajustes().empresa, marca: marca(), balcao: !!c.sessao?.balcao }))
+  rota('GET', 'prova', null, ({ busca }) => seg.provar(busca.get('q'), busca.get('n')))
   rota('POST', 'comecar', null, async (c) => {
     if (!c.local) throw new Erro(403, 'O primeiro cadastro só pode ser feito no PC da empresa.')
     const empresa = exigido(c.corpo.empresa, 'nome da empresa', 80)
@@ -133,10 +138,13 @@ export function criarApi({ db, seg, neg, pasta, porta, segredos, criarBambu, cri
     })
   })
   rota('POST', 'eu/reservas', 'cliente', async ({ sessao, corpo }) => { await seg.conferirMinhaSenha(sessao.usuario_id, corpo.senha); return { reservas: seg.novasReservas(sessao.usuario_id) } })
+  const ondeEstou = () => ({ enderecos: [...enderecosDaRede(), `${os.hostname().toLowerCase()}.local`].map((h) => `http://${h}:${porta()}`), fora: !!enderecoDeFora() })
   rota('POST', 'eu/parear', 'cliente', async ({ sessao, corpo }) => {
     await seg.conferirMinhaSenha(sessao.usuario_id, corpo.senha)
-    return { ...seg.criarPareamento(sessao.usuario_id), enderecos: [...enderecosDaRede(), `${os.hostname().toLowerCase()}.local`].map((h) => `http://${h}:${porta()}`) }
+    return { ...seg.criarPareamento(sessao.usuario_id), ...ondeEstou() }
   })
+  // O iPhone pergunta isto quando conecta, para aprender sozinho um endereço novo do PC.
+  rota('GET', 'eu/enderecos', 'cliente', () => ondeEstou())
   rota('DELETE', 'eu/sessoes/:id', 'cliente', ({ sessao, p }) => { db.rodar('DELETE FROM sessoes WHERE id=? AND usuario_id=?', Number(p.id), sessao.usuario_id) })
   rota('POST', 'acessos/:id/ver', 'cliente', ({ sessao, p }) => seg.verCodigo(sessao, p.id))
   rota('POST', 'acessos/:id/negar', 'cliente', ({ sessao, p }) => seg.negarAcesso(sessao, p.id))

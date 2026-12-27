@@ -2,6 +2,7 @@
 import crypto from 'node:crypto'
 import { promisify } from 'node:util'
 import { agora } from './banco.js'
+import { quemE, textoDoPC, textoDoPedido } from '../src/lib/prova.js'
 
 const scrypt = promisify(crypto.scrypt)
 const VALIDADE_CODIGO = 5 * 60e3
@@ -46,7 +47,18 @@ export function criarFreio(max, janela) {
   }
 }
 
+const JANELA = 2 * 60e3
+const assinar = (chave, texto) => crypto.createHmac('sha256', chave).update(texto).digest('hex')
+/** Só redes particulares falam com o PC. Se a porta for aberta no roteador por engano, quem vier da internet é recusado. */
+export function redeParticular(ip, comTailscale = () => false) {
+  const n = String(ip).replace(/^::ffff:/, ''); if (n === '::1') return true
+  const [a, b] = n.split('.').map(Number); if (!/^\d+(\.\d+){3}$/.test(n)) return false
+  return a === 127 || a === 10 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b < 32) || (a === 169 && b === 254) || (a === 100 && b >= 64 && b < 128 && comTailscale())
+}
+
 export function criarSeguranca(db) {
+  const usados = new Map()
+  const acharChave = (quem) => (/^[0-9a-f]{32}$/.test(quem || '') ? db.todos('SELECT token_hash FROM sessoes').find((s) => quemE(s.token_hash) === quem)?.token_hash : null)
   const freioSenha = criarFreio(8, 10 * 60e3)
   const freioIp = criarFreio(40, 10 * 60e3)
   let senhaFalsa
@@ -183,10 +195,25 @@ export function criarSeguranca(db) {
       return abrirSessao(u, { ...limparAparelho(aparelho), tipo: 'iphone' })
     },
 
+    /** O PC mostra que conhece a chave do iPhone, sem revelar nada dela. */
+    provar(quem, sorteio) {
+      const chave = acharChave(quem); const hora = Date.now()
+      return { app: 'camada', hora, prova: chave && /^[0-9a-f]{32}$/.test(sorteio || '') ? assinar(chave, textoDoPC(sorteio, hora)) : null }
+    },
+    /** Confere um pedido assinado. Cada assinatura vale uma vez só e por pouco tempo. */
+    conferirAssinatura(cabecalho, metodo, caminho) {
+      const [quem, hora, sorteio, marca] = cabecalho.replace(/^Assinado /, '').split('.')
+      const hash = acharChave(quem); if (!hash) return null
+      const t = Date.now(); for (const [k, v] of usados) { if (v > t) break; usados.delete(k) }
+      if (!/^[0-9a-f]{32}$/.test(sorteio || '') || !/^\d{13}$/.test(hora || '') || Math.abs(t - Number(hora)) > JANELA || usados.has(quem + sorteio) || !iguais(String(marca), assinar(hash, textoDoPedido(metodo, caminho, hora, sorteio)))) throw new Erro(400, 'Não consegui confirmar que o pedido veio do seu iPhone. Tente de novo.')
+      usados.set(quem + sorteio, t + 2 * JANELA); return { hash }
+    },
+
+    // Recebe o token de quem está no PC ou { hash } de um pedido assinado já conferido.
     sessaoDe(token) {
       if (!token) return null
       const s = db.um(`SELECT s.id, s.usuario_id, s.tipo, s.visto, s.balcao, s.operador_id, o.nome operador_nome, u.papel, u.nome, u.usuario, u.contato FROM sessoes s
-        JOIN usuarios u ON u.id=s.usuario_id LEFT JOIN operadores o ON o.id=s.operador_id AND o.ativo=1 WHERE s.token_hash=? AND u.ativo=1`, sha(token))
+        JOIN usuarios u ON u.id=s.usuario_id LEFT JOIN operadores o ON o.id=s.operador_id AND o.ativo=1 WHERE s.token_hash=? AND u.ativo=1`, typeof token === 'string' ? sha(token) : token.hash)
       if (!s) return null
       const parado = Date.now() - Date.parse(s.visto)
       if (parado > VALIDADE_SESSAO) { db.rodar('DELETE FROM sessoes WHERE id=?', s.id); return null }

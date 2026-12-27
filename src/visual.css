@@ -144,3 +144,4 @@ input[type=color] { background: var(--forte); height: 38px; } .dinheiro i { line
 .palco > main { padding-bottom: 92px; }
 @media (max-width: 760px) { .kuro { inset: auto 14px calc(74px + env(safe-area-inset-bottom)) auto; } .kuro.na-janela { inset: calc(12px + env(safe-area-inset-top)) 14px auto auto; } .na-janela .k-dentro:not(.aberto) { display: none; } .na-janela .k-botao { display: none; } .palco > main { padding-bottom: 88px; } .k-painel form input { font-size: 16px; } }
 @media (prefers-reduced-motion: reduce) { .k-painel, .k-botao::before { transition: none; } .pensando .k-botao::before { animation-duration: 2.4s; } }
+.passos-t { list-style: decimal; padding-left: 1.4em; display: grid; gap: 6px; margin: 10px 0 14px; } .passos-t li { padding-left: 4px; }

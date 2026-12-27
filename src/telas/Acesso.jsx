@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ShieldCheck } from 'lucide-react'
 import { abrirFoto, aparelho, confirmarDono, iphone, reduzir } from '../aparelho.js'
-import { arrumarEndereco, chamar, guardarEnderecos, guardarToken, parear, procurar } from '../conexao.js'
+import { arrumarEndereco, chamar, guardarEnderecos, guardarToken, naoReconhecido, parear, procurar } from '../conexao.js'
 import { Campo, aviso, useAcao, useForm } from '../ui.jsx'
 
 export function Reservas({ codigos, pronto }) {
@@ -88,7 +88,9 @@ export function Conectar({ pronto }) {
   }) }
   const manual = (e) => { e.preventDefault(); rodar(async () => {
     const x = arrumarEndereco(end)
-    if (!(await procurar([x]))) throw new Error('Ninguém respondeu nesse endereço. Confira o Wi-Fi e se o KuroLayer está aberto no PC.')
+    // Endereço de outro PC: a chave antiga não serve e não deve ir para ele.
+    if (!(await procurar([x])) && naoReconhecido()) await guardarToken(null)
+    if (!(await procurar([x]))) throw new Error('Ninguém respondeu nesse endereço. Confira se o KuroLayer está aberto no PC e se o iPhone está no mesmo Wi-Fi ou com o Tailscale ligado.')
     await guardarEnderecos([x]); pronto()
   }) }
   return <div className="porta"><h1>Conecte ao PC</h1><p>No KuroLayer do PC, abra Minha conta e toque em Conectar iPhone. Vai aparecer um QR code.</p>

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Archive, AtSign, Bell, Box, Boxes, Calculator, CalendarDays, Camera, ChartNoAxesColumn, ChevronDown, CircleUser, Clapperboard, ClipboardList, Clock, FileText, Flame, House, Images, LockKeyhole, LogIn, Menu as Tres, MessageCircle, Mic, PanelTop, Plus, Printer, ScanLine, Search, Settings, ShoppingCart, SquarePlay, Star, TriangleAlert, User, UserPen, Users, UsersRound, Video, Wallet } from 'lucide-react'
 import { aoAbrirLink, aoMudarFoco, avisar, confirmarDono, iphone, pc, temSenhaNoIphone } from './aparelho.js'
-import { carregarConexao, chamar, fotoUrl, definirAoPerderSessao, guardarToken, mudou, parear, procurar, temEndereco, temToken } from './conexao.js'
+import { aprenderEnderecos, carregarConexao, chamar, fotoUrl, definirAoPerderSessao, guardarToken, mudou, naoReconhecido, parear, procurar, temEndereco, temToken } from './conexao.js'
 import { Avisos, plural, Garra, aviso } from './ui.jsx'
 import { Menu, Topo } from './bento.jsx'
 import { useCelular } from './aparencia.js'
@@ -89,7 +89,7 @@ export function App() {
       if (e.balcao) return setFase('balcao')
       if (temToken()) {
         const { usuario } = await chamar('GET', 'eu')
-        setEu(usuario); if (!dentro.current) setTela({ nome: { cliente: 'vitrine', equipe: 'inicio' }[usuario.papel] || 'inicio' }); dentro.current = true
+        aprenderEnderecos(); setEu(usuario); if (!dentro.current) setTela({ nome: { cliente: 'vitrine', equipe: 'inicio' }[usuario.papel] || 'inicio' }); dentro.current = true
         if (iphone && (await temSenhaNoIphone())) return setFase('trancado')
       } else { dentro.current = false; setEu(null) }
       setFase('app')
@@ -145,7 +145,7 @@ export function App() {
   else if (fase === 'comecar') conteudo = <Comecar local={estado.local} pronto={abrir} />
   else if (fase === 'balcao') conteudo = <Balcao empresa={estado.empresa} sair={abrir} />
   else if (fase === 'trancado') conteudo = <div className="porta"><LockKeyhole size={40} /><h1>KuroLayer</h1><button className="b forte" onClick={destrancar}>Destravar</button></div>
-  else if (fase === 'semPC') conteudo = <div className="porta"><h1>Não achei o PC</h1><p>{iphone ? 'Veja se o PC está ligado com o app aberto e se o iPhone está no mesmo Wi-Fi.' : 'Feche o app e abra de novo.'}</p>
+  else if (fase === 'semPC') conteudo = <div className="porta"><h1>{naoReconhecido() ? 'Conecte de novo' : 'Não achei o PC'}</h1><p>{naoReconhecido() ? 'Um PC respondeu, mas não provou que é o seu. Se você está fora de casa, ligue o Tailscale. Se desconectou este iPhone pelo PC ou ainda não atualizou o KuroLayer nele, resolva isso e leia o QR code de novo.' : iphone ? 'Veja se o PC está ligado com o KuroLayer aberto. Fora de casa, ligue o Tailscale no iPhone e no PC.' : 'Feche o app e abra de novo.'}</p>
     <button className="b forte" onClick={async () => { await procurar(); abrir() }}>Tentar de novo</button>{iphone && <button className="b" onClick={() => setFase('conectar')}>Conectar a outro PC</button>}</div>
   else {
     const nivel = eu ? NIVEL[eu.papel] : 0; const criador = area.current === 'criador' && nivel === 3; const qual = criador ? 'criador' : 'impressao'

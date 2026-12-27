@@ -44,6 +44,7 @@ test('login novo exige código, limita erros e respeita o celular', async (t) =>
   const par = await api('POST', 'eu/parear', { senha: 'senha-de-teste' }, dono.token)
   const fone = await api('POST', 'parear', { token: par.token, aparelho: { nome: 'iPhone' } })
   assert.ok(fone.token)
+  const onde = await api('GET', 'eu/enderecos', null, fone.token); assert.deepEqual(onde.enderecos, par.enderecos); assert.equal((await api('GET', 'eu/enderecos')).status, 401)
   assert.equal((await api('POST', 'parear', { token: par.token })).status, 410, 'QR só vale uma vez')
   const b = await api('POST', 'entrar', { usuario: 'dona', senha: 'senha-de-teste' })
   assert.equal((await api('GET', 'pulso', null, dono.token)).acessos.length, 0)
@@ -148,4 +149,12 @@ test('o servidor não entrega arquivos de fora nem aceita foto falsa', async (t)
   assert.equal((await fetch(`http://127.0.0.1:${porta}/fotos/${ok.foto}`)).status, 200)
   for (const c of ['/fotos/..%2fcamada.db', '/..%2fpackage.json', '/%2e%2e/package.json', '/..%5cpackage.json']) assert.equal((await fetch(`http://127.0.0.1:${porta}${c}`)).status, 404, c)
   assert.equal(fs.readdirSync(path.join(pasta, 'copias')).length, 1, 'fez a cópia do dia')
+})
+
+test('o endereço do Tailscale entra na lista do iPhone', async () => {
+  const { enderecosDaRede, enderecoDeFora } = await import('../server/api.js')
+  const v4 = (address) => [{ family: 'IPv4', internal: false, address }]
+  const placas = { 'Wi-Fi': v4('192.168.0.10'), Tailscale: v4('100.101.5.9'), 'vEthernet (WSL)': v4('172.20.0.1') }
+  assert.deepEqual(enderecosDaRede(placas), ['192.168.0.10', '100.101.5.9', '172.20.0.1']); assert.equal(enderecoDeFora(placas), '100.101.5.9')
+  assert.equal(enderecoDeFora({ 'Wi-Fi': v4('192.168.0.10') }), null); assert.equal(enderecoDeFora({ Tailscale: v4('169.254.1.2') }), null)
 })

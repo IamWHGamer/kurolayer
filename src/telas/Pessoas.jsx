@@ -34,11 +34,20 @@ function QR({ p, fechar, celulares }) {
   useEffect(() => { import('qrcode').then((q) => q.toDataURL(`camada://parear?t=${p.token}&e=${p.enderecos.join(',')}`, { width: 520, margin: 2, color: { dark: '#000000' } })).then(setI) }, [p])
   const chegou = dados && dados.sessoes.filter((s) => s.tipo === 'iphone').length > celulares
   if (chegou) return <><p>iPhone conectado. Os próximos códigos de login aparecem nele.</p><button className="b forte" onClick={fechar}>Fechar</button></>
-  return <div className="qr">{img && <img src={img} alt="QR code para conectar o iPhone" />}<p>Abra o KuroLayer no iPhone e toque em Ler QR code. Os dois precisam estar no mesmo Wi-Fi.</p><p className="nota">Vale por 5 minutos e uma vez só. Endereço deste PC: {p.enderecos[0]?.replace('http://', '')}</p></div>
+  return <div className="qr">{img && <img src={img} alt="QR code para conectar o iPhone" />}<p>Abra o KuroLayer no iPhone e toque em Ler QR code. {p.fora ? 'Com o Tailscale ligado nos dois, funciona de qualquer lugar.' : 'Os dois precisam estar no mesmo Wi-Fi.'}</p><p className="nota">Vale por 5 minutos e uma vez só. Endereço deste PC: {p.enderecos[0]?.replace('http://', '')}</p></div>
 }
 function Senha({ fechar }) {
   const [f, , c] = useForm({ atual: '', nova: '', repetir: '' }); const [rodar, ocupado] = useAcao()
   return <Folha titulo="Trocar senha" fechar={fechar} estreita><form className="pilha" onSubmit={(e) => { e.preventDefault(); if (f.nova !== f.repetir) return aviso('As duas senhas novas estão diferentes.', true); rodar(async () => { await chamar('POST', 'eu/senha', f); fechar() }, 'Senha trocada. Os outros aparelhos foram desconectados.') }}><Campo nome="Senha atual"><input type="password" required autoComplete="current-password" {...c('atual')} /></Campo><Campo nome="Senha nova"><input type="password" minLength={8} required autoComplete="new-password" {...c('nova')} /></Campo><Campo nome="Repita a senha nova"><input type="password" required autoComplete="new-password" {...c('repetir')} /></Campo><button className="b forte" disabled={ocupado}>Trocar senha</button></form></Folha>
+}
+
+/** Mostra se o PC já pode ser alcançado de fora e, se não, como resolver. */
+function ForaDeCasa() {
+  const { dados: d, recarregar } = useDados('eu/enderecos'); if (!d) return null
+  return <section><h2>Usar o iPhone fora de casa</h2>
+    {d.fora ? <><p className="pos" role="status">Pronto neste PC.</p><p>No iPhone, deixe o Tailscale ligado com a mesma conta daqui. O KuroLayer escolhe o caminho sozinho.</p><p className="nota">Antes de sair, abra o KuroLayer do iPhone uma vez no Wi-Fi de casa para ele aprender o caminho.</p></>
+      : <><p>O Tailscale cria uma ligação particular e criptografada entre o iPhone e este PC, pelo 4G ou por outro Wi-Fi.</p><ol className="passos-t"><li>Instale o Tailscale neste PC e entre com uma conta sua.</li><li>Instale o Tailscale no iPhone, pela App Store, e entre com a mesma conta.</li><li>Abra o KuroLayer do iPhone uma vez no Wi-Fi de casa.</li></ol><p className="nota">O plano grátis é para uso não comercial. Para empresa, veja os planos no site deles.</p><div className="acoes"><a className="b forte" href="https://tailscale.com/download/windows" target="_blank" rel="noreferrer">Baixar o Tailscale</a><button className="b" onClick={recarregar}>Já liguei, conferir</button></div></>}
+  </section>
 }
 
 function Dados({ u, recarregar }) {
@@ -52,6 +61,7 @@ export function Conta({ eu, sair, recarregar: abrirDeNovo }) {
   return <div className="estreito"><Cabeca titulo="Minha conta" sub={`${eu.usuario}, ${PAPEL[eu.papel].toLowerCase()}`} />
     <Dados u={d.usuario} recarregar={abrirDeNovo} />
     {!iphone && <section className="caixa celular"><Smartphone size={26} /><div><h2>{d.sessoes.some((s) => s.tipo === 'iphone') ? 'Seu iPhone está conectado' : 'Conecte seu iPhone'}</h2><p>{eu.papel === 'dono' ? 'Todo login novo pede um código que aparece no seu iPhone, protegido por Face ID ou pela senha do aparelho.' : 'Com o app no iPhone, você vê seus próprios códigos de login.'}</p><button className="b forte" onClick={() => { setN(d.sessoes.filter((s) => s.tipo === 'iphone').length); setS('qr') }}>{d.sessoes.some((s) => s.tipo === 'iphone') ? 'Conectar outro iPhone' : 'Conectar iPhone'}</button></div></section>}
+    {!iphone && eu.papel === 'dono' && <ForaDeCasa />}
     <section><h2>Onde você está conectado</h2><ul className="itens">{d.sessoes.map((s) => <li key={s.id}><span>{s.aparelho}<small>{s.id === d.sessao ? 'este aparelho' : `usado em ${data(s.visto)}`}</small></span>{s.id !== d.sessao && <button className="liga neg" onClick={() => rodar(() => chamar('DELETE', `eu/sessoes/${s.id}`), 'Aparelho desconectado')}>Desconectar</button>}</li>)}</ul></section>
     <section><h2>Segurança</h2><p>{plural(d.reservas, 'código reserva disponível', 'códigos reserva disponíveis')} para entrar sem o celular.</p><div className="acoes"><button className="b" onClick={() => setS('reservas')}>Gerar códigos reserva</button><button className="b" onClick={() => setS('senha')}>Trocar senha</button><button className="b neg" onClick={async () => (await perguntar('Sair da conta?', unico ? `Este é o único aparelho conectado. Para voltar, você vai precisar de um código reserva, e ${d.reservas ? `restam ${d.reservas}` : 'não resta nenhum. Gere novos antes de sair'}.` : 'Para voltar, vai precisar da senha e do código do celular.', 'Sair', true)) && sair()}>Sair</button></div></section>
     {sub === 'senha' && <Senha fechar={() => setS(null)} />}

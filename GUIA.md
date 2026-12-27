@@ -4,7 +4,7 @@ O **PC** guarda os dados da empresa. O **iPhone** se conecta a ele. Os dois são
 
 ## 1. Instalar no PC
 
-1. Abra `instalador\KuroLayer-Instalador-1.7.1.exe`. Se já usa uma versão anterior, saia do KuroLayer antes (botão direito no ícone perto do relógio, **Sair**). Seus dados continuam, e uma cópia deles é guardada antes da atualização.
+1. Abra `instalador\KuroLayer-Instalador-1.7.2.exe`. Se já usa uma versão anterior, saia do KuroLayer antes (botão direito no ícone perto do relógio, **Sair**). Seus dados continuam, e uma cópia deles é guardada antes da atualização.
 2. O Windows pode mostrar "O Windows protegeu o computador", porque o app não tem assinatura paga. Clique em **Mais informações** e depois em **Executar assim mesmo**.
 3. Quando o Firewall perguntar, permita em **redes privadas**. Sem isso, o iPhone não encontra o PC.
 4. Crie a conta do dono e guarde os 8 códigos reserva fora do PC.
@@ -35,7 +35,7 @@ Seus dados, senhas e o instalador não vão junto: ficam fora do envio.
 
 Repositórios privados têm uma cota gratuita de minutos por mês, e os Macs gastam essa cota mais rápido. Por isso o app só é montado quando você clica.
 
-Se der vermelho, baixe **registro-do-erro** no mesmo lugar e me mande. O app do iPhone ainda não foi compilado nenhuma vez, porque isso só acontece num Mac.
+Se der vermelho, baixe **registro-do-erro** no mesmo lugar e me mande.
 
 ### Instalar no iPhone
 
@@ -64,9 +64,35 @@ O iPhone precisa ter senha ou Face ID ativado, senão ele não mostra os código
 
 ### Fora de casa
 
-Instale o **Tailscale** (https://tailscale.com) no PC e no iPhone, com a mesma conta. Ele cria uma ligação particular e criptografada entre os dois. Depois gere um QR code novo: o endereço do Tailscale entra nele sozinho.
+O **Tailscale** cria uma ligação particular e criptografada entre o PC e o iPhone. Funciona pelo 4G ou por outro Wi-Fi.
 
-**Não abra a porta 4780 no roteador.** Dentro da rede a conversa entre iPhone e PC não é criptografada, então use só no seu Wi-Fi ou pelo Tailscale.
+1. No PC, instale o Tailscale (https://tailscale.com/download/windows) e entre com uma conta sua.
+2. No iPhone, instale o Tailscale pela App Store, entre com a **mesma conta**, permita a VPN e deixe ligado.
+3. No PC, em **Minha conta > Usar o iPhone fora de casa**, clique em **Já liguei, conferir**. Deve aparecer "Pronto neste PC".
+4. Ainda no Wi-Fi de casa, abra o KuroLayer do iPhone uma vez. Ele aprende o caminho sozinho, sem QR code novo.
+5. Teste: desligue o Wi-Fi do iPhone e abra o KuroLayer pelo 4G.
+
+O PC precisa ficar ligado, com internet e com o KuroLayer aberto. Se ele entrar em suspensão, o iPhone não alcança.
+
+**Preço:** o plano grátis do Tailscale (Personal) é só para uso **não comercial**. Para empresa, o plano Standard custava US$ 8 por usuário por mês em dezembro de 2026. Confira em https://tailscale.com/pricing.
+
+**Atualize o PC primeiro.** O app do iPhone 1.7.2 só fala com o KuroLayer 1.7.2 ou mais novo no PC.
+
+### Como a conexão é protegida
+
+- **Pelo Tailscale**, tudo vai criptografado do iPhone até o PC, inclusive nos dados móveis.
+- **O PC prova quem é.** Antes de mandar qualquer coisa, o iPhone confere se é mesmo o seu PC. Outro aparelho com o mesmo endereço não recebe nada.
+- **Sua chave de acesso não viaja a cada uso.** Depois do primeiro login, cada pedido vai assinado e vale uma vez só.
+- **Quem vem da internet aberta é recusado**, mesmo que a porta seja aberta por engano.
+
+O que depende de você:
+
+- Ligue a verificação em duas etapas na conta usada para entrar no Tailscale.
+- Leia o QR code e faça logins novos só no seu Wi-Fi ou com o Tailscale ligado.
+- **Não abra a porta 4780 no roteador** e não ligue o recurso Funnel do Tailscale.
+- Perdeu o iPhone? No PC, vá em **Minha conta > Onde você está conectado > Desconectar** e remova o aparelho também no painel do Tailscale.
+
+Sem o Tailscale, dentro do seu Wi-Fi, a conversa não é criptografada pelo KuroLayer: quem protege é a senha do Wi-Fi.
 
 ## 4. Como funciona o login
 

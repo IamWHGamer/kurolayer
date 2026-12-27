@@ -6,9 +6,9 @@ import crypto from 'node:crypto'
 import { pipeline } from 'node:stream/promises'
 import { fileURLToPath } from 'node:url'
 import { abrirBanco, copiaDiaria } from './banco.js'
-import { Erro, criarSeguranca } from './seguranca.js'
+import { Erro, criarSeguranca, redeParticular } from './seguranca.js'
 import { criarNegocio } from './negocio.js'
-import { criarApi } from './api.js'
+import { criarApi, enderecoDeFora } from './api.js'
 import { criarBambu } from './bambu.js'
 import { criarSite } from './site.js'
 import { criarMercadoPago } from './mercadopago.js'
@@ -66,6 +66,7 @@ export async function iniciarServidor({ pasta, porta = 4780, portaSite = 4800, v
     if (req.method === 'OPTIONS') { res.writeHead(204).end(); return }
 
     const ip = req.socket.remoteAddress || ''
+    if (!redeParticular(ip, enderecoDeFora)) { res.writeHead(403).end(); return }
     const host = (req.headers.host || '').replace(/:\d+$/, '')
     // Conferir o host também impede que um site aberto no navegador finja ser o próprio PC.
     const local = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(ip) && ['127.0.0.1', 'localhost'].includes(host)
@@ -89,8 +90,9 @@ export async function iniciarServidor({ pasta, porta = 4780, portaSite = 4800, v
       res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
       res.end(JSON.stringify(dados))
     }
-    const token = (req.headers.authorization || '').replace(/^Bearer /, ''); const caminho = url.pathname.slice(5); let envio
+    const cab = req.headers.authorization || ''; let token = cab.replace(/^Bearer /, ''); const caminho = url.pathname.slice(5); let envio
     try {
+      if (cab.startsWith('Assinado ')) token = seg.conferirAssinatura(cab, req.method, req.url)
       let corpo
       if (req.method === 'POST' && (ENVIOS.includes(caminho) || ehArquivo(caminho))) {
         if (!podeEnviar(token)) throw new Erro(403, 'Seu acesso não inclui essa parte.')
