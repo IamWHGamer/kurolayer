@@ -57,3 +57,5 @@ Botão redondo com a garra pequena no canto inferior direito, acima das abas no 
 
 ## Estados
 Passar o mouse sobe um degrau de cor. Foco tem contorno de 2px. Apertar encolhe um pouco. Quem pede menos movimento no sistema não vê animação de deslocamento.
+
+**No iPhone**, arrastar para o lado troca de aba (Início, Impressão, Criador, Estoque e Menu). A página segue o dedo sem atraso, e uma mola termina o movimento na velocidade do gesto. Decide por distância (40% da tela) ou por um peteleco. Tocar numa aba ou atalho faz a tela entrar 32px do lado em que ela fica, em 260ms. O realce dos atalhos e o traço da barra deslizam até o escolhido. Faixas que rolam de lado ficam com o gesto até chegarem ao fim. O código está em `src/deslizar.jsx`.

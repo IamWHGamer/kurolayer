@@ -5,6 +5,7 @@ import { aprenderEnderecos, carregarConexao, chamar, fotoUrl, definirAoPerderSes
 import { Avisos, plural, Garra, aviso } from './ui.jsx'
 import { Menu, Topo } from './bento.jsx'
 import { useCelular } from './aparencia.js'
+import { Atalhos, useDeslizar } from './deslizar.jsx'
 import { Codigos, Comecar, Conectar, Entrar } from './telas/Acesso.jsx'
 import { Inicio } from './telas/Inicio.jsx'
 import { Vitrine } from './telas/Vitrine.jsx'
@@ -66,6 +67,12 @@ function Sino({ pulso, ir, dono }) {
 // A garra é o logo da casa em vetor. Só um logo trocado pelo dono aparece como imagem.
 const Distintivo = ({ logo }) => (logo && !logo.startsWith('logo-da-empresa-') ? <img src={fotoUrl(logo)} alt="" /> : <Garra />)
 const Marca = ({ estado }) => <strong className="marca"><i className="distintivo"><Distintivo logo={estado?.marca?.logo} /></i><span>KuroLayer</span></strong>
+/** Páginas do celular, com o gesto de arrastar entre as abas. */
+function Arrastavel({ montar, children, ...d }) {
+  const [vizinha, setV] = useState(null)
+  const caixa = useDeslizar({ ...d, preparar: (id) => { setV(id === 'menu' ? null : id); d.abrirMenu(id === 'menu') }, escolher: (id) => { setV(null); if (id !== 'menu') d.irPara(id) } })
+  return <div className="app" ref={caixa}>{children(d.celular ? [[d.chave, d.atual, false], vizinha && vizinha !== d.atual && [vizinha, vizinha, true]].filter(Boolean).map(([k, nome, lado]) => <div key={k} className={lado ? 'pagina vizinha' : 'pagina'} inert={lado}>{montar(nome, lado)}</div>) : null)}</div>
+}
 const NIVEL = { cliente: 1, equipe: 2, dono: 3 }
 
 export function App() {
@@ -158,9 +165,14 @@ export function App() {
     // No celular, a barra de baixo acende pela área: Fila e Custos ainda são Impressão.
     const aceso = barra.some(([k]) => k === atual) ? atual : nivel >= 2 && ATALHOS[qual].some(([k]) => k === atual) ? (criador ? 'c_hoje' : 'impressoras') : null
     const letras = (eu?.nome || '').trim().split(/\s+/).map((p) => p[0]).slice(0, 2).join('').toUpperCase()
-    const atalhos = nivel >= 2 && ATALHOS[qual].some(([k]) => k === atual) && ATALHOS[qual].filter(([k]) => pode(k))
+    // O Início também mostra os atalhos: assim o topo não muda de altura no meio do gesto.
+    const atalhos = nivel >= 2 && (atual === 'inicio' || ATALHOS[qual].some(([k]) => k === atual)) && ATALHOS[qual].filter(([k]) => pode(k))
     const vaPara = (k) => ir(k, ['impressoras', 'c_hoje'].includes(k) ? { area: k === 'c_hoje' ? 'criador' : 'impressao' } : undefined)
-    conteudo = <div className="app">
+    const abas = [...barra.map(([k]) => k), nivel >= 2 && 'menu', !eu && 'entrar'].filter(Boolean); const noMenu = nivel >= 2 ? abas.length - 1 : 0
+    const base = aceso ? abas.indexOf(aceso) : tela.nome === 'entrar' ? abas.indexOf('entrar') : noMenu; const indice = mais ? noMenu : base
+    const passo = nivel >= 2 ? ATALHOS[qual].findIndex(([k]) => k === atual) : 0
+    const montar = (nome, lado) => { const T = TELAS[nome][2]; return <T eu={eu} ir={ir} tela={lado ? { nome } : tela} pulso={pulso} estado={estado} sair={sair} recarregar={abrir} registrarFalha={() => setFalha(true)} /> }
+    conteudo = <Arrastavel celular={celular} ativo={!!(celular && eu && atual && fase === 'app')} abas={abas} indice={indice} menu={mais ? { volta: base } : null} atual={atual} chave={`${atual || 'entrar'}${tela.k || ''}`} ordem={base * 10 + Math.max(0, passo)} abrirMenu={setMais} irPara={vaPara} montar={montar}>{(paginas) => <>
       {!celular && <nav className="lateral" aria-label="Principal"><Marca estado={estado} />{areas}
         <div className="menu">{nivel >= 2 ? grupos.map(([g, l]) => <div key={g} role="group" aria-label={g}><h2>{g}</h2>{l.map((k) => item(k))}</div>) : <div>{['vitrine', 'pedidos', 'tickets', 'avaliacoes'].filter(pode).map((k) => item(k))}</div>}</div>
         {eu ? <button className="quem" aria-current={atual === 'conta' ? 'page' : undefined} onClick={() => ir('conta')}><User size={17} strokeWidth={1.8} /><span>{eu.nome}</span><i className="bola" title="Conectado" /></button> : <button className="quem" aria-current={tela.nome === 'entrar' ? 'page' : undefined} onClick={() => ir('entrar')}><LogIn size={17} /><span>Entrar</span></button>}</nav>}
@@ -169,13 +181,13 @@ export function App() {
           {criador ? null : <i className="distintivo"><Distintivo logo={estado.marca?.logo} /></i>}
           {nivel === 3 ? <Menu className="contexto" rotulo="Trocar de área" lado="esq" botao={<><small>{criador && <Garra />}KuroLayer</small><strong>{AREAS[qual][0]}<ChevronDown size={18} /></strong></>}>{Object.entries(AREAS).map(([k, [n, Icone, t]]) => <button key={k} aria-pressed={k === qual} onClick={() => ir(t, { area: k })}><Icone size={18} /><span>{n}</span></button>)}</Menu> : <p className="contexto"><small>{estado.empresa}</small><strong>Impressão 3D</strong></p>}
           <Sino pulso={pulso} ir={ir} dono={nivel === 3} />{criador ? <button className="b novo" onClick={() => ir('c_hoje', { criar: true })}><Plus size={17} />Novo</button> : <button className="icone" aria-label="Ler rolos com a câmera" onClick={() => ir('leitor')}><ScanLine size={21} /></button>}<button className="iniciais" aria-label="Minha conta" onClick={() => ir('conta')}>{letras}</button></div>
-        {atalhos && <nav className="atalhos" aria-label="Atalhos">{atalhos.map(([k, n]) => <button key={k} aria-current={k === atual ? 'page' : undefined} onClick={() => ir(k)}>{n}</button>)}</nav>}</header>
+        {atalhos && <Atalhos key={qual} itens={atalhos} atual={atual} ir={ir} />}</header>
       : <div className="topo"><div className="titulo-t" ref={setTopo}><h1 className="reserva">{TELAS[atual][0]}</h1></div><Busca ir={ir} telas={[...new Set(Object.values(GRUPOS).flatMap((g) => g.flatMap(([, l]) => l)))].filter(pode)} /><Sino pulso={pulso} ir={ir} dono={nivel === 3} /></div>)}
       <main>
         {semRede && <p className="faixa" role="status"><span>Sem contato com o PC. Tentando de novo…</span><button className="liga" onClick={async () => { if (iphone) await procurar(); abrir() }}>Reconectar agora</button></p>}
-        {tela.nome === 'entrar' ? <Entrar pronto={abrir} voltar={() => ir('vitrine')} /> : nivel >= 2 && !celular && !topo ? null : <Topo.Provider value={nivel >= 2 && !celular ? topo : null}><Tela key={`${atual}${tela.k || ''}`} eu={eu} ir={ir} tela={tela} pulso={pulso} estado={estado} sair={sair} recarregar={abrir} registrarFalha={() => setFalha(true)} /></Topo.Provider>}
+        {tela.nome === 'entrar' ? <Entrar pronto={abrir} voltar={() => ir('vitrine')} /> : celular ? paginas : nivel >= 2 && !topo ? null : <Topo.Provider value={nivel >= 2 ? topo : null}><Tela key={`${atual}${tela.k || ''}`} eu={eu} ir={ir} tela={tela} pulso={pulso} estado={estado} sair={sair} recarregar={abrir} registrarFalha={() => setFalha(true)} /></Topo.Provider>}
       </main></div>
-      {celular && <nav className="inferior" aria-label="Principal">
+      {celular && <nav className="inferior" aria-label="Principal"><i className="marcador" aria-hidden="true" style={{ width: `calc((100% - 8px) / ${abas.length})`, transform: `translateX(${indice * 100}%)` }} />
         {barra.map(([k, n, Icone]) => { const [nome, I2] = TELAS[k]; const I = Icone || I2; const q = nivel === 3 && k === 'impressoras' ? pulso.novos : selo[k]; return <button key={k} aria-current={!mais && k === aceso ? 'page' : undefined} onClick={() => vaPara(k)}><I size={22} strokeWidth={1.8} /><span>{n || (k === "conta" ? "Conta" : nome)}</span>{eu && q > 0 && <b>{q}</b>}</button> })}
         {nivel >= 2 && <button aria-expanded={mais} aria-current={mais || !aceso ? 'page' : undefined} onClick={() => setMais(!mais)}><Tres size={22} strokeWidth={1.8} /><span>Menu</span>{pulso.tickets > 0 && <b>{pulso.tickets}</b>}</button>}
         {!eu && <button aria-current={tela.nome === 'entrar' ? 'page' : undefined} onClick={() => ir('entrar')}><LogIn size={22} /><span>Entrar</span></button>}
@@ -184,7 +196,7 @@ export function App() {
       {falha && <Falha fechar={() => setFalha(false)} />}
       {nivel >= 2 && <Kuro eu={eu} ir={ir} tela={tela.nome} telas={Object.keys(TELAS).filter(pode)} celular={celular} registrarFalha={() => setFalha(true)} abrirMenu={() => setMais(true)} />}
       {eu && <Codigos acessos={pulso.acessos} />}
-    </div>
+    </>}</Arrastavel>
   }
   return <>{pc && <div className="janela"><Garra /><span>KuroLayer</span></div>}{conteudo}<Avisos /></>
 }

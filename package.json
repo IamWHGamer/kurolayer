@@ -1,7 +1,7 @@
 {
   "name": "camada",
   "productName": "KuroLayer",
-  "version": "1.7.2",
+  "version": "1.7.3",
   "description": "Gestão para empresa de impressão 3D",
   "author": "KuroLayer",
   "private": true,

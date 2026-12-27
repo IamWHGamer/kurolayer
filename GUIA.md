@@ -143,6 +143,8 @@ Mostra progresso, tempo, temperatura e câmera dentro do app, pela sua rede. O P
 
 Ler os dados costuma funcionar direto. Para **pausar e retomar** pelo app, a impressora pode pedir o **Modo LAN** e o **Modo Desenvolvedor**, ligados na tela dela. O Modo LAN desliga o acesso pelo Bambu Handy fora de casa, então só ligue se quiser essa troca. A câmera funciona com as linhas A1 e P1.
 
+O **Bambu Connect** não resolve isso: a Bambu só deixa outros programas abrirem nele um arquivo para imprimir, sem comandos de pausar ou retomar. Quem tem esses comandos sem o Modo LAN é o **Bambu Local Server**, que exige pedir acesso à Bambu e esperar aprovação: https://wiki.bambulab.com/en/software/third-party-integration
+
 Sem essa ligação, o app mostra o progresso **estimado** pelo tempo do pedido, e você avisa quando a peça ficou pronta.
 
 ## 7. Caixa e operadores
