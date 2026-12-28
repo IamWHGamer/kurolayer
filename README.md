@@ -1,3 +1,5 @@
+<p align="center"><img src="recursos/icone-ios.png" width="128" alt="KuroLayer"></p>
+
 <div align="center">
 
 # KuroLayer
